@@ -280,6 +280,16 @@ requestManageExternalStoragePermissionIfNeeded("loadShutDownAt2100Configuration"
 
           PreferenceManagerUtil.setShutdownHour(shutDownHour,context);
           PreferenceManagerUtil.setShutdownMinute(shutDownMinute,context);
+
+          //把真源配置同步给黑名单判定引擎（LaunchPolicy 通过 AppPreferences 读取）。
+          //AppPreferences 是本地备份，读到真源后回填，避免每次判定都去读外置存储。
+          //带脏值判断：本方法每次 checkShutDownTime() 都会调用（每分钟一次），
+          //只有值真正变化时才写盘，避免无谓的磁盘写入。
+          if (AppPreferences.getShutDownHour(context)!=shutDownHour || AppPreferences.getShutDownMinute(context)!=shutDownMinute)
+          {
+            AppPreferences.setShutDownTime(context, shutDownHour, shutDownMinute);
+            Log.d(TAG, "loadShutDownAt2100Configuration, synced shut down time to AppPreferences: " + shutDownHour + ", " + shutDownMinute); //Debug.
+          }
         } // if (amqpMessage!=null) // NOt null
         else // load failed
         {
