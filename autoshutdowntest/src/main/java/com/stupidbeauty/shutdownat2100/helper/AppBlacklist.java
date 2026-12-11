@@ -47,6 +47,15 @@ public class AppBlacklist
     ));
 
     /**
+     * 占位符（placeholder）应用包名的前缀。
+     *
+     * <p>主人的应用商店用占位符机制生成各类应用的「启动器」，包名形如
+     * com.stupidbeauty.placeholder.原包名。这些启动器只是原应用的马甲，
+     * 应当与原应用同等待遇。</p>
+     */
+    private static final String PLACEHOLDER_PACKAGE_PREFIX = "com.stupidbeauty.placeholder."; //!< 占位符应用包名前缀。
+
+    /**
      * 不允许实例化。
      */
     private AppBlacklist()
@@ -99,6 +108,8 @@ public class AppBlacklist
     /**
      * 判断指定的包名是否在黑名单中。
      *
+     * <p>匹配顺序：完全匹配 → 前缀匹配（兼容多进程包名）→ 占位符启动器处理。</p>
+     *
      * @param context 上下文。
      * @param packageName 应用包名。
      * @return 在黑名单中则返回 true，否则返回 false。包名为空时返回 false。
@@ -124,6 +135,23 @@ public class AppBlacklist
                 return true; //在黑名单里。
             } //if (packageName.startsWith(blacklistedPackage))
         } //for (String blacklistedPackage : blacklist)
+
+        //占位符（placeholder）启动器处理：主人的应用商店用占位符机制生成各类应用的
+        //「启动器」，包名形如 com.stupidbeauty.placeholder.原包名。
+        //这些启动器只是原应用的马甲，应当与原应用同等待遇。
+        //剥掉占位符前缀后，用原应用包名再判断一次。
+        if (packageName.startsWith(PLACEHOLDER_PACKAGE_PREFIX))
+        {
+            String originalPackageName=packageName.substring(PLACEHOLDER_PACKAGE_PREFIX.length()); //获取原应用包名。
+
+            for (String blacklistedPackage : blacklist) //逐个比较。
+            {
+                if (originalPackageName.equals(blacklistedPackage) || originalPackageName.startsWith(blacklistedPackage))
+                {
+                    return true; //在黑名单里。
+                } //if (originalPackageName.equals(blacklistedPackage) || ...)
+            } //for (String blacklistedPackage : blacklist)
+        } //if (packageName.startsWith(PLACEHOLDER_PACKAGE_PREFIX))
 
         return false; //不在黑名单里。
     } //public static boolean isBlacklisted(Context context, String packageName)
